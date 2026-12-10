@@ -488,6 +488,10 @@ export async function sendPerUserTokenLimits(
       },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: req.prompt }] }],
+        // Gemini 2.5 Flash thinks by default, and thoughtsTokenCount lands in
+        // totalTokenCount — the field the quota charges. Disable it so the
+        // tally reflects the prompt and visible answer.
+        generationConfig: { thinkingConfig: { thinkingBudget: 0 } },
       }),
     },
   )
