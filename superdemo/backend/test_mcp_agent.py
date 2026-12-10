@@ -332,3 +332,22 @@ def test_build_agent_creates_multi_agent_hierarchy():
 
     assert sub_names["standard_assistant"].model == "gemini-2.5-flash"
     assert sub_names["complex_analyst"].model == "gemini-2.5-pro"
+
+
+from types import SimpleNamespace
+
+from mcp_agent import _strip_server_tool_prefix
+
+
+def test_strip_server_tool_prefix_removes_leading_api_only():
+    tools = [
+        SimpleNamespace(name="api_getCustomerAddresses"),
+        SimpleNamespace(name="transfer_to_agent"),
+        SimpleNamespace(name="api_get__customers_customerId_paymentMethods"),
+    ]
+    _strip_server_tool_prefix(tools)
+    assert [t.name for t in tools] == [
+        "getCustomerAddresses",
+        "transfer_to_agent",
+        "get__customers_customerId_paymentMethods",
+    ]

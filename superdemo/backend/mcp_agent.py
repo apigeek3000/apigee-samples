@@ -197,10 +197,27 @@ class McpConfig:
     flash_model: str = "gemini-2.5-flash"
 
 
+# The apigee-mcp server names every OpenAPI tool `api_<operationId>`. Gemini
+# tends to drop the prefix and call `<operationId>`, which ADK rejects as
+# "Tool not found". We strip it from the name the LLM sees; McpTool still calls
+# the server with the original `_mcp_tool.name`, so routing is unaffected.
+_SERVER_TOOL_PREFIX = "api_"
+
+
+def _strip_server_tool_prefix(tools: list) -> list:
+    for tool in tools:
+        tool.name = tool.name.removeprefix(_SERVER_TOOL_PREFIX)
+    return tools
+
+
 def _build_toolset(config: McpConfig) -> Any:
     from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, SseConnectionParams
 
-    return MCPToolset(
+    class _UnprefixedMCPToolset(MCPToolset):
+        async def get_tools(self, readonly_context=None):
+            return _strip_server_tool_prefix(await super().get_tools(readonly_context))
+
+    return _UnprefixedMCPToolset(
         connection_params=SseConnectionParams(
             url=config.mcp_endpoint,
             headers={"x-api-key": config.client_id},

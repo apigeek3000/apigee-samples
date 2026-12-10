@@ -776,6 +776,29 @@ describe('sendPerUserTokenLimits', () => {
     expect(headers.get('x-userid')).toBe('alice')
   })
 
+  it('disables thinking so thought tokens do not inflate the quota', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    await sendPerUserTokenLimits({
+      tier: 'bronze',
+      userId: 'alice',
+      prompt: 'hi',
+      projectId: 'p',
+      region: 'us-central1',
+      model: 'gemini-2.5-flash',
+    })
+
+    const init = fetchSpy.mock.calls[0][1] as RequestInit
+    expect(JSON.parse(String(init.body)).generationConfig).toEqual({
+      thinkingConfig: { thinkingBudget: 0 },
+    })
+  })
+
   it('does NOT throw on 429 — the 429 is the demo', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ fault: { faultstring: 'quota violation' } }), {
